@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChurnAI — Predict Smarter. Retain Better.</title>
+  <meta name="description" content="ChurnAI turns customer data into intelligent predictions. Discover hidden churn patterns, identify high-risk customers, and build smarter retention strategies with machine learning." />
+  <meta name="theme-color" content="#080B16" />
+
+  <!-- Apply the saved theme before first paint to avoid a flash of the wrong theme -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('churnai.theme');
+        if (saved !== 'dark' && saved !== 'light') {
+          saved = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.setAttribute('data-theme', saved);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+  <!-- ================= Animated background ================= -->
+  <div class="bg-layer" aria-hidden="true">
+    <div class="bg-aurora"></div>
+    <div class="bg-grid"></div>
+    <div class="bg-orb bg-orb--purple"></div>
+    <div class="bg-orb bg-orb--blue"></div>
+    <div class="bg-orb bg-orb--cyan"></div>
+    <div class="bg-noise"></div>
+    <div class="bg-vignette"></div>
+  </div>
+
+  <!-- ================= Navbar ================= -->
+  <header class="navbar" id="navbar">
+    <nav class="navbar__inner" aria-label="Primary">
+      <a class="brand" href="index.html">
+        <span class="brand__mark"><i data-lucide="brain-circuit"></i></span>
+        Churn<span class="brand__ai">AI</span>
+      </a>
+
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#home" class="is-active">Home</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="dashboard.html">Analytics</a></li>
+        <li><a href="prediction.html">Prediction</a></li>
+        <li><a href="#about">About</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to light theme">
+          <span class="theme-toggle__thumb"></span>
+          <i data-lucide="sun" class="theme-toggle__icon theme-toggle__icon--sun"></i>
+          <i data-lucide="moon" class="theme-toggle__icon theme-toggle__icon--moon"></i>
+        </button>
+
+        <a class="btn btn--ghost" href="#about">Login</a>
+        <a class="btn btn--primary btn--sm" href="prediction.html">
+          <i data-lucide="sparkles"></i> Get Started
+        </a>
+        <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navLinks">
+          <i data-lucide="menu"></i>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="home">
+    <!-- ================= Hero ================= -->
+    <section class="hero">
+      <div class="container hero__grid">
+        <div class="page-enter">
+          <span class="eyebrow"><span class="dot"></span> Machine Learning Powered</span>
+
+          <h1>
+            Predict Customer <span class="text-grad-animate">Churn</span> Before It Happens.
+          </h1>
+
+          <p class="hero__sub">
+            Turn customer data into intelligent predictions. Discover hidden churn patterns,
+            identify high-risk customers, and build smarter retention strategies with Machine Learning.
+          </p>
+
+          <div class="hero__cta">
+            <a class="btn btn--primary btn--lg" href="prediction.html">
+              <i data-lucide="zap"></i> Start Predicting
+            </a>
+            <a class="btn btn--outline btn--lg" href="dashboard.html">
+              <i data-lucide="layout-dashboard"></i> Explore Dashboard
+            </a>
+          </div>
+
+          <div class="hero__meta">
+            <span><i data-lucide="database"></i> 7,043 customer records</span>
+            <span><i data-lucide="cpu"></i> 16 behavioural features</span>
+            <span><i data-lucide="shield-check"></i> FastAPI ready</span>
+          </div>
+        </div>
+
+        <!-- Futuristic AI visual built purely from CSS + Lucide icons -->
+        <div class="ai-visual" aria-hidden="true">
+          <div class="ai-ring ai-ring--1"><span class="ai-node"><i data-lucide="users"></i></span></div>
+          <div class="ai-ring ai-ring--2"><span class="ai-node"><i data-lucide="activity"></i></span></div>
+          <div class="ai-ring ai-ring--3"><span class="ai-node"><i data-lucide="trending-down"></i></span></div>
+
+          <div class="ai-core"><i data-lucide="brain-circuit"></i></div>
+
+          <div class="ai-chip ai-chip--tl">
+            <i data-lucide="target" style="color: var(--cyan)"></i>
+            <div><strong>26.54%</strong><span>Churn Rate</span></div>
+          </div>
+
+          <div class="ai-chip ai-chip--br">
+            <i data-lucide="shield-check" style="color: var(--success)"></i>
+            <div><strong>5,174</strong><span>Retained</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Features ================= -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow"><span class="dot"></span> Platform Capabilities</span>
+          <h2 class="section-title">Everything you need to <span class="text-gradient">retain more customers</span></h2>
+          <p class="section-sub">A complete intelligence layer that turns raw subscription data into decisive retention action.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="card card--hover card--shine feature-card reveal" data-delay="0">
+            <div class="feature-card__icon"><i data-lucide="brain-circuit"></i></div>
+            <h3>AI-Powered Predictions</h3>
+            <p>Score any customer profile in milliseconds using a trained churn model exposed through a clean REST API.</p>
+          </article>
+
+          <article class="card card--hover card--shine feature-card reveal" data-delay="80">
+            <div class="feature-card__icon"><i data-lucide="shield-alert"></i></div>
+            <h3>Customer Risk Analysis</h3>
+            <p>Segment your base into low, medium and high risk bands so your team always works the right accounts first.</p>
+          </article>
+
+          <article class="card card--hover card--shine feature-card reveal" data-delay="160">
+            <div class="feature-card__icon"><i data-lucide="bar-chart-3"></i></div>
+            <h3>Advanced Analytics</h3>
+            <p>Interactive Chart.js visualisations covering contract mix, monthly charges, tenure and payment behaviour.</p>
+          </article>
+
+          <article class="card card--hover card--shine feature-card reveal" data-delay="0">
+            <div class="feature-card__icon"><i data-lucide="heart-handshake"></i></div>
+            <h3>Retention Intelligence</h3>
+            <p>Every prediction ships with prioritised, human-readable retention plays your success team can run immediately.</p>
+          </article>
+
+          <article class="card card--hover card--shine feature-card reveal" data-delay="80">
+            <div class="feature-card__icon"><i data-lucide="line-chart"></i></div>
+            <h3>Data-Driven Insights</h3>
+            <p>Automatic pattern detection surfaces the churn drivers hiding inside your subscription data.</p>
+          </article>
+
+          <article class="card card--hover card--shine feature-card reveal" data-delay="160">
+            <div class="feature-card__icon"><i data-lucide="gauge"></i></div>
+            <h3>Business Performance Monitoring</h3>
+            <p>Track churn rate, retained revenue and prediction throughput from one command centre.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= How it works ================= -->
+    <section class="section" id="how">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow"><span class="dot"></span> How It Works</span>
+          <h2 class="section-title">From raw data to <span class="text-gradient">retention action</span> in four steps</h2>
+          <p class="section-sub">No data science background required — ChurnAI handles the modelling end to end.</p>
+        </div>
+
+        <div class="steps">
+          <article class="card step reveal" data-delay="0">
+            <div class="step__num">STEP 01</div>
+            <div class="step__icon"><i data-lucide="clipboard-list"></i></div>
+            <h3>Enter Customer Information</h3>
+            <p>Fill in the 16 behavioural fields from your Telco customer record using the guided prediction form.</p>
+          </article>
+
+          <article class="card step reveal" data-delay="80">
+            <div class="step__num">STEP 02</div>
+            <div class="step__icon"><i data-lucide="cpu"></i></div>
+            <h3>Machine Learning Analyses Behaviour</h3>
+            <p>The trained classifier evaluates tenure, contract type, spend and service usage in real time.</p>
+          </article>
+
+          <article class="card step reveal" data-delay="160">
+            <div class="step__num">STEP 03</div>
+            <div class="step__icon"><i data-lucide="percent"></i></div>
+            <h3>Receive Churn Probability</h3>
+            <p>Get a calibrated probability score, a risk band and a clear stay-or-churn verdict.</p>
+          </article>
+
+          <article class="card step reveal" data-delay="240">
+            <div class="step__num">STEP 04</div>
+            <div class="step__icon"><i data-lucide="rocket"></i></div>
+            <h3>Take Action to Retain</h3>
+            <p>Follow the generated retention recommendations and track every prediction in your history log.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Stats ================= -->
+    <section class="section" id="about">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow"><span class="dot"></span> Dataset Snapshot</span>
+          <h2 class="section-title">Built on a real <span class="text-gradient">Telco churn dataset</span></h2>
+          <p class="section-sub">The reference figures below come from the IBM Telco Customer Churn dataset of 7,043 subscribers.</p>
+        </div>
+
+        <div class="stats-band reveal">
+          <div class="stat">
+            <div class="stat__value" data-count="7043">0</div>
+            <div class="stat__label">Total Customers</div>
+          </div>
+          <div class="stat">
+            <div class="stat__value" data-count="1869">0</div>
+            <div class="stat__label">Churned Customers</div>
+          </div>
+          <div class="stat">
+            <div class="stat__value" data-count="5174">0</div>
+            <div class="stat__label">Retained Customers</div>
+          </div>
+          <div class="stat">
+            <div class="stat__value" data-count="26.54" data-decimals="2" data-suffix="%">0</div>
+            <div class="stat__label">Churn Rate</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CTA ================= -->
+    <section class="section" style="padding-top: 0">
+      <div class="container">
+        <div class="cta-band reveal">
+          <span class="eyebrow"><span class="dot"></span> Ready when you are</span>
+          <h2>Start predicting churn <span class="text-gradient">today</span></h2>
+          <p>Run your first customer through the model, then explore the analytics workspace to find where your revenue is leaking.</p>
+          <div class="row">
+            <a class="btn btn--primary btn--lg" href="prediction.html"><i data-lucide="zap"></i> Start Predicting</a>
+            <a class="btn btn--outline btn--lg" href="dashboard.html"><i data-lucide="bar-chart-3"></i> Explore Analytics</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= Footer ================= -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__grid">
+        <div class="footer__brand">
+          <a class="brand" href="index.html">
+            <span class="brand__mark"><i data-lucide="brain-circuit"></i></span>
+            Churn<span class="brand__ai">AI</span>
+          </a>
+          <p>Predict Smarter. Retain Better. An AI customer churn intelligence platform built on the IBM Telco Customer Churn dataset.</p>
+        </div>
+
+        <div>
+          <h4>Product</h4>
+          <ul class="footer__links">
+            <li><a href="dashboard.html">Analytics Dashboard</a></li>
+            <li><a href="prediction.html">Churn Prediction</a></li>
+            <li><a href="prediction.html#history">Prediction History</a></li>
+            <li><a href="index.html#features">Features</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Platform</h4>
+          <ul class="footer__links">
+            <li><a href="index.html#how">How It Works</a></li>
+            <li><a href="index.html#about">About the Dataset</a></li>
+            <li><a href="dashboard.html">Model Monitoring</a></li>
+            <li><a href="prediction.html">API Integration</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Project</h4>
+          <ul class="footer__links">
+            <li><a href="index.html#about">Case Study</a></li>
+            <li><a href="dashboard.html">Reports</a></li>
+            <li><a href="index.html#about">Documentation</a></li>
+            <li><a href="index.html#about">Contact</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer__bottom">
+        <span>&copy; <span id="year">2025</span> ChurnAI — AI Customer Churn Intelligence Platform. Final-year B.Tech CSE major project.</span>
+        <div class="footer__socials">
+          <a href="index.html#about" aria-label="GitHub"><i data-lucide="github"></i></a>
+          <a href="index.html#about" aria-label="LinkedIn"><i data-lucide="linkedin"></i></a>
+          <a href="index.html#about" aria-label="Documentation"><i data-lucide="book-open"></i></a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= Scripts ================= -->
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.456.0/dist/umd/lucide.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    // Keep the footer year current.
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>

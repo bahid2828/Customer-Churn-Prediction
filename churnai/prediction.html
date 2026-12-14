@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChurnAI — AI Customer Churn Prediction</title>
+  <meta name="description" content="Analyze customer behavior and estimate the probability of customer churn with ChurnAI. A guided 16-feature prediction form, live risk scoring, retention recommendations and a local prediction history." />
+  <meta name="theme-color" content="#080B16" />
+
+  <!-- Apply the saved theme before first paint to avoid a flash of the wrong theme -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('churnai.theme');
+        if (saved !== 'dark' && saved !== 'light') {
+          saved = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.setAttribute('data-theme', saved);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/prediction.css" />
+</head>
+
+<body>
+  <!-- ================= Animated background ================= -->
+  <div class="bg-layer" aria-hidden="true">
+    <div class="bg-aurora"></div>
+    <div class="bg-grid"></div>
+    <div class="bg-orb bg-orb--purple"></div>
+    <div class="bg-orb bg-orb--blue"></div>
+    <div class="bg-orb bg-orb--cyan"></div>
+    <div class="bg-noise"></div>
+    <div class="bg-vignette"></div>
+  </div>
+
+  <!-- ================= Navbar ================= -->
+  <header class="navbar" id="navbar">
+    <nav class="navbar__inner" aria-label="Primary">
+      <a class="brand" href="index.html">
+        <span class="brand__mark"><i data-lucide="brain-circuit"></i></span>
+        Churn<span class="brand__ai">AI</span>
+      </a>
+
+      <ul class="nav-links" id="navLinks">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="dashboard.html">Analytics</a></li>
+        <li><a href="prediction.html" class="is-active">Prediction</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to light theme">
+          <span class="theme-toggle__thumb"></span>
+          <i data-lucide="sun" class="theme-toggle__icon theme-toggle__icon--sun"></i>
+          <i data-lucide="moon" class="theme-toggle__icon theme-toggle__icon--moon"></i>
+        </button>
+
+        <a class="btn btn--primary btn--sm" href="dashboard.html">
+          <i data-lucide="layout-dashboard"></i> Analytics
+        </a>
+        <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navLinks">
+          <i data-lucide="menu"></i>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ================= Page header ================= -->
+    <section class="predict-hero">
+      <div class="container">
+        <div class="predict-hero__inner page-enter">
+          <span class="eyebrow"><span class="dot"></span> Machine Learning · Telco Churn Model</span>
+          <h1 class="predict-hero__title">AI Customer <span class="text-grad-animate">Churn</span> Prediction</h1>
+          <p class="predict-hero__sub">Analyze customer behavior and estimate the probability of customer churn.</p>
+          <span class="demo-note">
+            <i data-lucide="flask-conical"></i>
+            Demo mode — connect the FastAPI backend for live model results.
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Prediction form + sidebar ================= -->
+    <section class="section predict-section" id="predict">
+      <div class="container">
+        <div class="predict-layout">
+
+          <!-- ---------- LEFT: the form ---------- -->
+          <form class="predict-form" id="predictionForm" novalidate autocomplete="off">
+            <!-- SECTION A — Customer Information -->
+            <section class="card form-section reveal">
+              <div class="form-section__head">
+                <span class="form-section__icon"><i data-lucide="user-round"></i></span>
+                <div class="form-section__text">
+                  <span class="form-section__num">Section 01</span>
+                  <h2 class="form-section__title">Customer Information</h2>
+                  <p class="form-section__desc">Basic demographic details about the customer.</p>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label class="field-label" for="gender">Gender <span class="req">*</span></label>
+                  <select id="gender" name="Gender" required aria-describedby="genderError">
+                    <option value="" selected>Select gender</option>
+                    <option value="Female">Female</option>
+                    <option value="Male">Male</option>
+                  </select>
+                  <p class="field-error" id="genderError" data-error-for="Gender" role="alert" hidden></p>
+                </div>
+
+                <div class="field field--toggle">
+                  <span class="field-label">Senior Citizen</span>
+                  <label class="switch">
+                    <input class="switch__input" type="checkbox" id="seniorCitizen" name="SeniorCitizen" aria-label="Senior Citizen" />
+                    <span class="switch__track" aria-hidden="true"></span>
+                    <span class="switch__state" aria-hidden="true">No</span>
+                  </label>
+                </div>
+
+                <div class="field field--toggle">
+                  <span class="field-label">Partner</span>
+                  <label class="switch">
+                    <input class="switch__input" type="checkbox" id="partner" name="Partner" aria-label="Partner" />
+                    <span class="switch__track" aria-hidden="true"></span>
+                    <span class="switch__state" aria-hidden="true">No</span>
+                  </label>
+                </div>
+
+                <div class="field field--toggle">
+                  <span class="field-label">Dependents</span>
+                  <label class="switch">
+                    <input class="switch__input" type="checkbox" id="dependents" name="Dependents" aria-label="Dependents" />
+                    <span class="switch__track" aria-hidden="true"></span>
+                    <span class="switch__state" aria-hidden="true">No</span>
+                  </label>
+                </div>
+              </div>
+            </section>
+
+            <!-- SECTION B — Subscription Information -->
+            <section class="card form-section reveal" data-delay="80">
+              <div class="form-section__head">
+                <span class="form-section__icon"><i data-lucide="wifi"></i></span>
+                <div class="form-section__text">
+                  <span class="form-section__num">Section 02</span>
+                  <h2 class="form-section__title">Subscription Information</h2>
+                  <p class="form-section__desc">The services the customer subscribes to and how long they have stayed.</p>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="field">
+                  <div class="float-field float-field--suffix">
+                    <input type="number" id="tenure" name="tenure" min="0" max="72" placeholder=" " required aria-describedby="tenureError" />
+                    <label for="tenure">Tenure <span class="req">*</span></label>
+                    <span class="float-field__suffix">months</span>
+                  </div>
+                  <p class="field-error" id="tenureError" data-error-for="tenure" role="alert" hidden></p>
+                </div>
+
+                <div class="field field--toggle">
+                  <span class="field-label">Phone Service</span>
+                  <label class="switch">
+                    <input class="switch__input" type="checkbox" id="phoneService" name="PhoneService" aria-label="Phone Service" />
+                    <span class="switch__track" aria-hidden="true"></span>
+                    <span class="switch__state" aria-hidden="true">No</span>
+                  </label>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="internetService">Internet Service <span class="req">*</span></label>
+                  <select id="internetService" name="InternetService" required aria-describedby="internetServiceError">
+                    <option value="" selected>Select internet service</option>
+                    <option value="DSL">DSL</option>
+                    <option value="Fiber optic">Fiber optic</option>
+                    <option value="No">No</option>
+                  </select>
+                  <p class="field-error" id="internetServiceError" data-error-for="InternetService" role="alert" hidden></p>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="onlineSecurity">Online Security</label>
+                  <select id="onlineSecurity" name="OnlineSecurity">
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No internet service">No internet service</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="onlineBackup">Online Backup</label>
+                  <select id="onlineBackup" name="OnlineBackup">
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No internet service">No internet service</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="deviceProtection">Device Protection</label>
+                  <select id="deviceProtection" name="DeviceProtection">
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No internet service">No internet service</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="techSupport">Tech Support</label>
+                  <select id="techSupport" name="TechSupport">
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No internet service">No internet service</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            <!-- SECTION C — Billing Information -->
+            <section class="card form-section reveal" data-delay="160">
+              <div class="form-section__head">
+                <span class="form-section__icon"><i data-lucide="receipt-text"></i></span>
+                <div class="form-section__text">
+                  <span class="form-section__num">Section 03</span>
+                  <h2 class="form-section__title">Billing Information</h2>
+                  <p class="form-section__desc">Contract terms, payment method and the charges on the account.</p>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label class="field-label" for="contract">Contract <span class="req">*</span></label>
+                  <select id="contract" name="Contract" required aria-describedby="contractError">
+                    <option value="" selected>Select contract</option>
+                    <option value="Month-to-month">Month-to-month</option>
+                    <option value="One year">One year</option>
+                    <option value="Two year">Two year</option>
+                  </select>
+                  <p class="field-error" id="contractError" data-error-for="Contract" role="alert" hidden></p>
+                </div>
+
+                <div class="field field--toggle">
+                  <span class="field-label">Paperless Billing</span>
+                  <label class="switch">
+                    <input class="switch__input" type="checkbox" id="paperlessBilling" name="PaperlessBilling" aria-label="Paperless Billing" />
+                    <span class="switch__track" aria-hidden="true"></span>
+                    <span class="switch__state" aria-hidden="true">No</span>
+                  </label>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="paymentMethod">Payment Method</label>
+                  <select id="paymentMethod" name="PaymentMethod">
+                    <option value="Electronic check">Electronic check</option>
+                    <option value="Mailed check">Mailed check</option>
+                    <option value="Bank transfer (automatic)">Bank transfer (automatic)</option>
+                    <option value="Credit card (automatic)">Credit card (automatic)</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <div class="float-field float-field--prefix">
+                    <input type="number" id="monthlyCharges" name="MonthlyCharges" min="0" max="200" step="0.05" placeholder=" " required aria-describedby="monthlyChargesError" />
+                    <label for="monthlyCharges">Monthly Charges <span class="req">*</span></label>
+                    <span class="float-field__prefix">$</span>
+                  </div>
+                  <p class="field-error" id="monthlyChargesError" data-error-for="MonthlyCharges" role="alert" hidden></p>
+                </div>
+
+                <div class="field field--full">
+                  <div class="float-field float-field--prefix">
+                    <input type="number" id="totalCharges" name="TotalCharges" min="0" max="10000" step="0.05" placeholder=" " required aria-describedby="totalChargesError totalChargesHint" />
+                    <label for="totalCharges">Total Charges <span class="req">*</span></label>
+                    <span class="float-field__prefix">$</span>
+                  </div>
+                  <p class="field-hint" id="totalChargesHint">
+                    Quick estimate: <span class="field-hint__formula">tenure × monthly charges</span>.
+                    <button class="link-btn" type="button" id="useSuggested">Use suggested</button>
+                  </p>
+                  <p class="field-error" id="totalChargesError" data-error-for="TotalCharges" role="alert" hidden></p>
+                </div>
+              </div>
+            </section>
+
+            <!-- Submit -->
+            <button class="btn btn--primary btn--lg btn--block predict-submit" type="submit" id="submitBtn">
+              <i data-lucide="zap"></i> Analyze Customer Risk
+            </button>
+          </form>
+
+          <!-- ---------- RIGHT: sticky sidebar ---------- -->
+          <aside class="predict-aside">
+            <div class="card predict-aside__card reveal" data-delay="60">
+              <div class="aside-card__head"><i data-lucide="cpu"></i> Model Information</div>
+              <dl class="info-list">
+                <div class="info-list__row"><dt>Model version</dt><dd>demo-heuristic · v1.0</dd></div>
+                <div class="info-list__row"><dt>Features</dt><dd>16 Telco features</dd></div>
+                <div class="info-list__row"><dt>Reported accuracy</dt><dd>87.4%</dd></div>
+                <div class="info-list__row"><dt>Avg. inference time</dt><dd>≈ 42 ms</dd></div>
+              </dl>
+              <div class="info-status">
+                <span class="dot"></span>
+                <span>Status: <strong id="modelMode">demo</strong></span>
+              </div>
+            </div>
+
+            <div class="card predict-aside__card reveal" data-delay="120">
+              <div class="aside-card__head"><i data-lucide="wand-2"></i> Quick profiles</div>
+              <p class="aside-card__lead">Populate the whole form with a realistic Telco profile in a single click.</p>
+              <div class="stack gap-12">
+                <button class="btn btn--outline btn--block btn--sm" type="button" data-profile="high-risk">
+                  <i data-lucide="alert-triangle"></i> Load high-risk profile
+                </button>
+                <button class="btn btn--outline btn--block btn--sm" type="button" data-profile="loyal">
+                  <i data-lucide="shield-check"></i> Load loyal profile
+                </button>
+                <button class="btn btn--ghost btn--block btn--sm" type="button" data-profile="reset">
+                  <i data-lucide="rotate-ccw"></i> Reset form
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Results ================= -->
+    <section class="section predict-section" id="results">
+      <div class="container">
+        <div class="results-panel reveal" id="resultsPanel" aria-live="polite">
+
+          <!-- Empty state -->
+          <div class="card empty-state" id="resultsEmpty">
+            <div class="empty-state__icon"><i data-lucide="activity"></i></div>
+            <h3>No prediction yet</h3>
+            <p>Fill in the form above and press <strong>Analyze Customer Risk</strong> to score this customer.</p>
+          </div>
+
+          <!-- Loading skeleton -->
+          <div class="results-skeleton" id="resultsSkeleton" hidden>
+            <div class="card results-skeleton__hero">
+              <div class="skeleton sk-circle"></div>
+              <div class="results-skeleton__lines">
+                <div class="skeleton sk-line" style="width: 40%"></div>
+                <div class="skeleton sk-line" style="width: 65%"></div>
+                <div class="skeleton sk-line" style="width: 50%"></div>
+              </div>
+            </div>
+            <div class="card results-skeleton__block">
+              <div class="skeleton sk-line" style="width: 30%; height: 16px"></div>
+              <div class="skeleton sk-line" style="width: 100%"></div>
+              <div class="skeleton sk-line" style="width: 88%"></div>
+              <div class="skeleton sk-line" style="width: 74%"></div>
+            </div>
+          </div>
+
+          <!-- Error state -->
+          <div class="card results-error" id="resultsError" hidden>
+            <div class="results-error__icon"><i data-lucide="alert-octagon"></i></div>
+            <h3>Prediction failed</h3>
+            <p id="resultsErrorMessage">Something went wrong while scoring this customer.</p>
+            <button class="btn btn--primary" type="button" id="resultsRetry">
+              <i data-lucide="refresh-cw"></i> Try again
+            </button>
+          </div>
+
+          <!-- Result content -->
+          <div class="results-content" id="resultsContent" hidden>
+            <!-- 1 + 2 + 3: gauge, risk badge, verdict -->
+            <div class="card result-hero" id="resultHero">
+              <div class="gauge" id="gauge" role="img" aria-label="Churn probability gauge">
+                <svg class="gauge__svg" viewBox="0 0 120 120" aria-hidden="true">
+                  <circle class="gauge__track" cx="60" cy="60" r="52"></circle>
+                  <circle class="gauge__value" id="gaugeValue" cx="60" cy="60" r="52"></circle>
+                </svg>
+                <div class="gauge__center">
+                  <span class="gauge__pct" id="gaugePct">0%</span>
+                  <span class="gauge__label">Churn Probability</span>
+                </div>
+              </div>
+
+              <div class="result-hero__body">
+                <div class="result-hero__top">
+                  <span class="badge badge--low" id="resultRiskBadge">Low Risk</span>
+                  <span class="demo-note result-demo" id="resultDemo" hidden>
+                    <i data-lucide="flask-conical"></i> DEMO
+                  </span>
+                </div>
+                <div class="result-verdict is-stay" id="resultVerdict">
+                  <i data-lucide="shield-check"></i><span>Likely to Stay</span>
+                </div>
+                <p class="result-thresholds" id="resultThresholds"></p>
+              </div>
+            </div>
+
+            <!-- 4: revenue risk -->
+            <div class="card results-block">
+              <div class="results-block__head"><i data-lucide="banknote"></i> Revenue risk indicator</div>
+              <div class="revenue-grid">
+                <div class="revenue-card">
+                  <span class="revenue-card__label">Monthly charges</span>
+                  <span class="revenue-card__value" id="revMonthly">$0</span>
+                </div>
+                <div class="revenue-card">
+                  <span class="revenue-card__label">Annual contract value</span>
+                  <span class="revenue-card__value" id="revAnnual">$0</span>
+                </div>
+                <div class="revenue-card revenue-card--accent">
+                  <span class="revenue-card__label">Expected annual loss</span>
+                  <span class="revenue-card__value" id="revLoss">$0</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 5: recommendations -->
+            <div class="card results-block">
+              <div class="results-block__head"><i data-lucide="sparkles"></i> AI retention recommendations</div>
+              <ol class="recommendation-list" id="resultRecs"></ol>
+            </div>
+
+            <!-- 6: profile summary -->
+            <div class="card results-block">
+              <div class="results-block__head"><i data-lucide="clipboard-list"></i> Customer profile summary</div>
+              <p class="results-block__note">These are the exact 16 values sent to <code>POST /predict</code>.</p>
+              <div class="profile-summary" id="resultProfile"></div>
+            </div>
+
+            <!-- 7 + 8: meta row and actions -->
+            <div class="card results-meta">
+              <div class="results-meta__chips" id="resultMeta"></div>
+              <div class="results-actions">
+                <button class="btn btn--outline" type="button" id="analyzeAnother">
+                  <i data-lucide="rotate-ccw"></i> Analyze another customer
+                </button>
+                <button class="btn btn--ghost" type="button" id="copyJson">
+                  <i data-lucide="copy"></i> Copy JSON
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Prediction history ================= -->
+    <section class="section predict-section" id="history">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow"><span class="dot"></span> Local Activity Log</span>
+          <h2 class="section-title">Prediction History</h2>
+          <p class="section-sub">Stored locally in your browser — no data leaves this device.</p>
+        </div>
+
+        <div class="history-tiles reveal" id="historyTiles">
+          <div class="history-tile">
+            <div class="history-tile__value" id="historyTotal">0</div>
+            <div class="history-tile__label">Total predictions</div>
+          </div>
+          <div class="history-tile">
+            <div class="history-tile__value" id="historyLow">0</div>
+            <div class="history-tile__label">Low risk</div>
+          </div>
+          <div class="history-tile">
+            <div class="history-tile__value" id="historyMedium">0</div>
+            <div class="history-tile__label">Medium risk</div>
+          </div>
+          <div class="history-tile">
+            <div class="history-tile__value" id="historyHigh">0</div>
+            <div class="history-tile__label">High risk</div>
+          </div>
+          <div class="history-tile">
+            <div class="history-tile__value" id="historyAvg">0%</div>
+            <div class="history-tile__label">Avg. probability</div>
+          </div>
+        </div>
+
+        <div class="history-controls reveal">
+          <div class="history-search">
+            <i data-lucide="search"></i>
+            <input type="search" id="historySearch" placeholder="Search by customer ID, risk or prediction" aria-label="Search prediction history" />
+          </div>
+          <select id="historyFilter" aria-label="Filter by risk level">
+            <option value="all">All risk levels</option>
+            <option value="Low">Low risk</option>
+            <option value="Medium">Medium risk</option>
+            <option value="High">High risk</option>
+          </select>
+          <button class="btn btn--ghost" type="button" id="historyClear">
+            <i data-lucide="trash-2"></i> Clear history
+          </button>
+        </div>
+
+        <div class="history-table-wrap" id="historyTableWrap" hidden>
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th scope="col">Customer ID</th>
+                <th scope="col">Date</th>
+                <th scope="col">Churn Probability</th>
+                <th scope="col">Risk</th>
+                <th scope="col">Prediction</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+
+        <div class="card empty-state history-empty" id="historyEmpty" hidden>
+          <div class="empty-state__icon"><i data-lucide="history"></i></div>
+          <h3>No predictions yet</h3>
+          <p>Your scored customers will appear here. Run your first prediction to get started.</p>
+          <button class="btn btn--primary" type="button" id="historyEmptyCta">
+            <i data-lucide="zap"></i> Make your first prediction
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= Footer ================= -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__grid">
+        <div class="footer__brand">
+          <a class="brand" href="index.html">
+            <span class="brand__mark"><i data-lucide="brain-circuit"></i></span>
+            Churn<span class="brand__ai">AI</span>
+          </a>
+          <p>Predict Smarter. Retain Better. An AI customer churn intelligence platform built on the IBM Telco Customer Churn dataset.</p>
+        </div>
+
+        <div>
+          <h4>Product</h4>
+          <ul class="footer__links">
+            <li><a href="dashboard.html">Analytics Dashboard</a></li>
+            <li><a href="prediction.html">Churn Prediction</a></li>
+            <li><a href="prediction.html#history">Prediction History</a></li>
+            <li><a href="index.html#features">Features</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Platform</h4>
+          <ul class="footer__links">
+            <li><a href="index.html#how">How It Works</a></li>
+            <li><a href="index.html#about">About the Dataset</a></li>
+            <li><a href="dashboard.html">Model Monitoring</a></li>
+            <li><a href="prediction.html">API Integration</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Project</h4>
+          <ul class="footer__links">
+            <li><a href="index.html#about">Case Study</a></li>
+            <li><a href="dashboard.html">Reports</a></li>
+            <li><a href="index.html#about">Documentation</a></li>
+            <li><a href="index.html#about">Contact</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer__bottom">
+        <span>&copy; <span id="year">2025</span> ChurnAI — AI Customer Churn Intelligence Platform. Final-year B.Tech CSE major project.</span>
+        <div class="footer__socials">
+          <a href="index.html#about" aria-label="GitHub"><i data-lucide="github"></i></a>
+          <a href="index.html#about" aria-label="LinkedIn"><i data-lucide="linkedin"></i></a>
+          <a href="index.html#about" aria-label="Documentation"><i data-lucide="book-open"></i></a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= Scripts ================= -->
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.456.0/dist/umd/lucide.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/history.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/prediction.js"></script>
+</body>
+</html>

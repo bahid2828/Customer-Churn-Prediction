@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChurnAI — Analytics Workspace</title>
+  <meta name="description" content="ChurnAI analytics workspace — monitor customer behaviour, explore churn drivers, segment the base, review prediction history and manage model settings from one command centre." />
+  <meta name="theme-color" content="#080B16" />
+
+  <!-- Apply the saved theme before first paint to avoid a flash of the wrong theme -->
+  <script>
+    (function () {
+      try {
+        var s = localStorage.getItem('churnai.theme');
+        if (s !== 'dark' && s !== 'light') {
+          s = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.setAttribute('data-theme', s);
+      } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+</head>
+
+<body class="dashboard-body">
+  <!-- ================= Animated background ================= -->
+  <div class="bg-layer" aria-hidden="true">
+    <div class="bg-aurora"></div>
+    <div class="bg-grid"></div>
+    <div class="bg-orb bg-orb--purple"></div>
+    <div class="bg-orb bg-orb--blue"></div>
+    <div class="bg-orb bg-orb--cyan"></div>
+    <div class="bg-noise"></div>
+    <div class="bg-vignette"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- ================= Sidebar ================= -->
+    <aside class="sidebar glass" id="sidebar" aria-label="Dashboard navigation">
+      <div class="sidebar__brand">
+        <a class="brand" href="index.html">
+          <span class="brand__mark"><i data-lucide="brain-circuit"></i></span>
+          Churn<span class="brand__ai">AI</span>
+        </a>
+      </div>
+
+      <nav class="sidebar__nav">
+        <button class="side-link is-active" type="button" data-panel="overview" aria-current="page">
+          <span class="side-link__icon"><i data-lucide="layout-dashboard"></i></span>
+          <span class="side-link__label">Overview</span>
+        </button>
+        <button class="side-link" type="button" data-panel="analytics">
+          <span class="side-link__icon"><i data-lucide="users"></i></span>
+          <span class="side-link__label">Customer Analytics</span>
+        </button>
+        <button class="side-link" type="button" data-panel="churn">
+          <span class="side-link__icon"><i data-lucide="trending-down"></i></span>
+          <span class="side-link__label">Churn Analysis</span>
+        </button>
+        <button class="side-link" type="button" data-panel="segmentation">
+          <span class="side-link__icon"><i data-lucide="pie-chart"></i></span>
+          <span class="side-link__label">Customer Segmentation</span>
+        </button>
+        <button class="side-link" type="button" data-panel="history">
+          <span class="side-link__icon"><i data-lucide="history"></i></span>
+          <span class="side-link__label">Prediction History</span>
+        </button>
+        <button class="side-link" type="button" data-panel="reports">
+          <span class="side-link__icon"><i data-lucide="file-text"></i></span>
+          <span class="side-link__label">Reports</span>
+        </button>
+        <button class="side-link" type="button" data-panel="settings">
+          <span class="side-link__icon"><i data-lucide="settings"></i></span>
+          <span class="side-link__label">Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar__foot">
+        <div class="model-status">
+          <div class="model-status__top">
+            <span class="model-status__dot"></span>
+            <span class="model-status__label">AI Model Online</span>
+          </div>
+          <div class="model-status__meta">
+            <span class="model-status__name">churn-rf-v2.4</span>
+            <span class="model-status__acc">87.4% accuracy</span>
+          </div>
+        </div>
+        <a class="btn btn--primary sidebar__cta" href="prediction.html">
+          <i data-lucide="sparkles"></i> New Prediction
+        </a>
+      </div>
+    </aside>
+
+    <!-- Dark backdrop behind the off-canvas sidebar (< 1024px) -->
+    <div class="backdrop" id="sidebarBackdrop" data-sidebar-close hidden></div>
+
+    <!-- ================= Main column ================= -->
+    <div class="main-col">
+      <!-- Topbar -->
+      <header class="topbar">
+        <button class="topbar__icon-btn topbar__menu" type="button" data-sidebar-toggle aria-label="Toggle sidebar" aria-expanded="false" aria-controls="sidebar">
+          <i data-lucide="menu"></i>
+        </button>
+
+        <div class="topbar__left">
+          <p class="topbar__breadcrumb">ChurnAI / <span id="crumbCurrent">Overview</span></p>
+          <h1 class="topbar__title" id="pageTitle">Overview</h1>
+        </div>
+
+        <div class="topbar__right">
+          <label class="topbar__search">
+            <i data-lucide="search"></i>
+            <input type="search" id="globalSearch" placeholder="Search customers…" aria-label="Search customers" />
+          </label>
+
+          <button class="theme-toggle theme-toggle--icon" type="button" data-theme-toggle aria-label="Switch theme">
+            <i data-lucide="sun" class="theme-toggle__icon theme-toggle__icon--sun"></i>
+            <i data-lucide="moon" class="theme-toggle__icon theme-toggle__icon--moon"></i>
+          </button>
+
+          <button class="topbar__icon-btn topbar__bell" type="button" aria-label="Notifications">
+            <i data-lucide="bell"></i>
+            <span class="topbar__badge" aria-hidden="true"></span>
+          </button>
+
+          <select class="topbar__select" id="dateRange" aria-label="Date range">
+            <option value="7">Last 7 days</option>
+            <option value="30" selected>Last 30 days</option>
+            <option value="90">Last 90 days</option>
+            <option value="ytd">Year to date</option>
+          </select>
+
+          <div class="profile-chip">
+            <span class="profile-chip__avatar">AK</span>
+            <span class="profile-chip__meta">
+              <span class="profile-chip__name">Aarav Kapoor</span>
+              <span class="profile-chip__role">Data Lead</span>
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <!-- ================= View panels ================= -->
+      <main class="content">
+
+        <!-- ---------- OVERVIEW ---------- -->
+        <section class="view-panel is-active" id="panel-overview" data-title="Overview">
+          <div class="welcome">
+            <span class="eyebrow"><span class="dot"></span> ChurnAI Intelligence</span>
+            <h2 class="welcome__title">Welcome to ChurnAI Intelligence</h2>
+            <p class="welcome__sub">Monitor customer behavior and discover valuable business insights.</p>
+            <span class="demo-note"><i data-lucide="flask-conical"></i> Demo analytics — connect the FastAPI model for live results</span>
+          </div>
+
+          <!-- KPI cards -->
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <span class="kpi-card__accent"></span>
+              <div class="kpi-card__top">
+                <span class="kpi-card__icon kpi-card__icon--purple"><i data-lucide="users"></i></span>
+                <span class="kpi-card__trend is-up"><i data-lucide="trending-up"></i> 1.2% vs last month</span>
+              </div>
+              <div class="kpi-card__value" data-count="7043">0</div>
+              <div class="kpi-card__label">Total Customers</div>
+            </article>
+
+            <article class="kpi-card">
+              <span class="kpi-card__accent"></span>
+              <div class="kpi-card__top">
+                <span class="kpi-card__icon kpi-card__icon--red"><i data-lucide="user-minus"></i></span>
+                <span class="kpi-card__trend is-down"><i data-lucide="trending-up"></i> 4.8% vs last month</span>
+              </div>
+              <div class="kpi-card__value" data-count="1869">0</div>
+              <div class="kpi-card__label">Churned Customers</div>
+            </article>
+
+            <article class="kpi-card">
+              <span class="kpi-card__accent"></span>
+              <div class="kpi-card__top">
+                <span class="kpi-card__icon kpi-card__icon--green"><i data-lucide="user-check"></i></span>
+                <span class="kpi-card__trend is-up"><i data-lucide="trending-up"></i> 0.9% vs last month</span>
+              </div>
+              <div class="kpi-card__value" data-count="5174">0</div>
+              <div class="kpi-card__label">Retained Customers</div>
+            </article>
+
+            <article class="kpi-card">
+              <span class="kpi-card__accent"></span>
+              <div class="kpi-card__top">
+                <span class="kpi-card__icon kpi-card__icon--cyan"><i data-lucide="percent"></i></span>
+                <span class="kpi-card__trend is-up"><i data-lucide="trending-down"></i> 1.1% vs last month</span>
+              </div>
+              <div class="kpi-card__value" data-count="26.54" data-decimals="2" data-suffix="%">0</div>
+              <div class="kpi-card__label">Churn Rate</div>
+            </article>
+          </div>
+
+          <!-- Charts -->
+          <div class="chart-grid">
+            <article class="chart-card">
+              <div class="chart-card__head">
+                <h3 class="chart-card__title">Customer Churn Distribution</h3>
+                <p class="chart-card__sub">Churned vs retained across the full customer base.</p>
+              </div>
+              <div class="chart-card__body"><canvas id="ovChurnDist"></canvas></div>
+            </article>
+
+            <article class="chart-card">
+              <div class="chart-card__head">
+                <h3 class="chart-card__title">Customer Retention</h3>
+                <p class="chart-card__sub">Retention rate (%) over the last 12 months.</p>
+              </div>
+              <div class="chart-card__body"><canvas id="ovRetention"></canvas></div>
+            </article>
+
+            <article class="chart-card">
+              <div class="chart-card__head">
+                <h3 class="chart-card__title">Churn by Contract Type</h3>
+                <p class="chart-card__sub">Churn rate (%) by contract — e.g. month-to-month 42.7% vs two-year 2.8%.</p>
+              </div>
+              <div class="chart-card__body"><canvas id="ovContract"></canvas></div>
+            </article>
+
+            <article class="chart-card">
+              <div class="chart-card__head">
+                <h3 class="chart-card__title">Monthly Charges Analysis</h3>
+                <p class="chart-card__sub">Customer count by monthly-charge band ($).</p>
+              </div>
+              <div class="chart-card__body"><canvas id="ovCharges"></canvas></div>
+            </article>
+
+            <article class="chart-card">
+              <div class="chart-card__head">
+                <h3 class="chart-card__title">Customer Tenure Distribution</h3>
+                <p class="chart-card__sub">Customer count by tenure bucket (months).</p>
+              </div>
+              <div class="chart-card__body"><canvas id="ovTenure"></canvas></div>
+            </article>
+
+            <article class="chart-card">
+              <div class="chart-card__head">
+                <h3 class="chart-card__title">Payment Method Analysis</h3>
+                <p class="chart-card__sub">Share of customers by payment method.</p>
+              </div>
+              <div class="chart-card__body"><canvas id="ovPayment"></canvas></div>
+            </article>
+          </div>
+
+          <!-- AI insights -->
+          <div class="panel-block-head">
+            <h3>AI Insights</h3>
+            <p>Model-detected patterns driving churn across the current base.</p>
+          </div>
+          <div class="insights-grid">
+            <article class="insight-card">
+              <div class="insight-card__head">
+                <span class="insight-card__icon"><i data-lucide="file-signature"></i></span>
+                <span class="badge badge--high">High risk</span>
+              </div>
+              <h4 class="insight-card__title">Month-to-month contracts churn ~3× more</h4>
+              <p class="insight-card__body">Customers on month-to-month plans churn at 42.7% versus just 2.8% on two-year contracts. Contract type is the single strongest churn signal in the dataset and the fastest lever to pull.</p>
+            </article>
+
+            <article class="insight-card">
+              <div class="insight-card__head">
+                <span class="insight-card__icon"><i data-lucide="wifi"></i></span>
+                <span class="badge badge--medium">Watch</span>
+              </div>
+              <h4 class="insight-card__title">Fibre optic + high monthly charges</h4>
+              <p class="insight-card__body">Fibre customers paying above $75 a month show a materially higher churn rate. High prices paired with weaker perceived service quality make this segment price-sensitive and volatile.</p>
+            </article>
+
+            <article class="insight-card">
+              <div class="insight-card__head">
+                <span class="insight-card__icon"><i data-lucide="credit-card"></i></span>
+                <span class="badge badge--cyan">Opportunity</span>
+              </div>
+              <h4 class="insight-card__title">Electronic-check payers churn more</h4>
+              <p class="insight-card__body">Customers paying by electronic check churn at ~45%, roughly three times the rate of automatic payment methods. Migrating them to auto-pay is a high-yield retention play.</p>
+            </article>
+
+            <article class="insight-card">
+              <div class="insight-card__head">
+                <span class="insight-card__icon"><i data-lucide="clock"></i></span>
+                <span class="badge badge--purple">Action</span>
+              </div>
+              <h4 class="insight-card__title">First 12 months are critical</h4>
+              <p class="insight-card__body">New customers account for a disproportionate share of churn. Targeted 30/60/90-day onboarding touchpoints in the first year would protect the largest at-risk cohort.</p>
+            </article>
+          </div>
+
+          <!-- Customer table (rendered by dashboard.js) -->
+          <div class="panel-block-head">
+            <h3>Customer Data</h3>
+            <p>Search, filter, sort and page through the customer base.</p>
+          </div>
+          <div class="table-card" data-customer-table id="ovTable"></div>
+        </section>
+
+        <!-- ---------- CUSTOMER ANALYTICS ---------- -->
+        <section class="view-panel hidden" id="panel-analytics" data-title="Customer Analytics">
+          <div class="stat-tiles">
+            <div class="stat-tile">
+              <span class="stat-tile__icon"><i data-lucide="calendar-clock"></i></span>
+              <div class="stat-tile__value" data-count="32.4" data-decimals="1">0</div>
+              <div class="stat-tile__label">Average Tenure (months)</div>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-tile__icon"><i data-lucide="banknote"></i></span>
+              <div class="stat-tile__value" data-count="64.76" data-decimals="2" data-prefix="$">0</div>
+              <div class="stat-tile__label">Average Monthly Charges</div>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-tile__icon"><i data-lucide="wallet"></i></span>
+              <div class="stat-tile__value" data-count="2283" data-prefix="$">0</div>
+              <div class="stat-tile__label">Average Total Charges</div>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-tile__icon"><i data-lucide="user-round"></i></span>
+              <div class="stat-tile__value" data-count="16.2" data-decimals="1" data-suffix="%">0</div>
+              <div class="stat-tile__label">Senior Customer Share</div>
+            </div>
+          </div>
+
+          <div class="chart-grid">
+            <article class="chart-card">
+              <div class="chart-card__head">
+                <h3 class="chart-card__title">Churn by Internet Service</h3>
+                <p class="chart-card__sub">Churn rate (%) by internet service type.</p>
+              </div>
+              <div class="chart-card__body"><canvas id="anInternet"></canvas></div>
+            </article>
+
+            <article class="chart-card">
+              <div class="chart-card__head">
+                <h3 class="chart-card__title">Churn by Payment Method</h3>
+                <p class="chart-card__sub">Churn rate (%) by payment method.</p>
+              </div>
+              <div class="chart-card__body"><canvas id="anPayment"></canvas></div>
+            </article>
+
+            <article class="chart-card">
+              <div class="chart-card__head">
+                <h3 class="chart-card__title">Customer Base Composition</h3>
+                <p class="chart-card__sub">Gender and senior-citizen mix across the base.</p>
+              </div>
+              <div class="chart-card__body"><canvas id="anComposition"></canvas></div>
+            </article>
+          </div>
+
+          <div class="panel-block-head">
+            <h3>Customer Data</h3>
+            <p>Search, filter, sort and page through the customer base.</p>
+          </div>
+          <div class="table-card" data-customer-table id="anTable"></div>
+        </section>
+
+        <!-- ---------- CHURN ANALYSIS ---------- -->
+        <section class="view-panel hidden" id="panel-churn" data-title="Churn Analysis">
+          <div class="card risk-list">
+            <div class="card-block-head">
+              <div>
+                <h3>Highest-risk accounts</h3>
+                <p>Accounts with the highest predicted churn probability, ranked.</p>
+              </div>
+              <span class="badge badge--high"><i data-lucide="alert-triangle"></i> Prioritise today</span>
+            </div>
+            <ul class="risk-rows" id="riskRows"><!-- rendered by dashboard.js --></ul>
+          </div>
+
+          <div class="chart-grid">
+            <article class="chart-card">
+              <div class="chart-card__head">
+                <h3 class="chart-card__title">Monthly Churn Trend</h3>
+                <p class="chart-card__sub">Number of churned customers per month.</p>
+              </div>
+              <div class="chart-card__body"><canvas id="caTrend"></canvas></div>
+            </article>
+
+            <article class="chart-card">
+              <div class="chart-card__head">
+                <h3 class="chart-card__title">Revenue at Risk by Contract</h3>
+                <p class="chart-card__sub">Monthly revenue exposure ($) by contract type.</p>
+              </div>
+              <div class="chart-card__body"><canvas id="caRevenue"></canvas></div>
+            </article>
+          </div>
+
+          <div class="card factor-card">
+            <div class="card-block-head">
+              <div>
+                <h3>Why customers churn</h3>
+                <p>Relative weight of the top churn drivers detected by the model.</p>
+              </div>
+            </div>
+            <ul class="factor-list" id="factorList"><!-- rendered by dashboard.js --></ul>
+          </div>
+        </section>
+
+        <!-- ---------- CUSTOMER SEGMENTATION ---------- -->
+        <section class="view-panel hidden" id="panel-segmentation" data-title="Customer Segmentation">
+          <div class="seg-grid" id="segGrid"><!-- rendered by dashboard.js --></div>
+
+          <article class="chart-card">
+            <div class="chart-card__head">
+              <h3 class="chart-card__title">Churn Risk by Segment</h3>
+              <p class="chart-card__sub">Predicted churn risk (%) for each customer segment.</p>
+            </div>
+            <div class="chart-card__body chart-card__body--tall"><canvas id="segChart"></canvas></div>
+          </article>
+        </section>
+
+        <!-- ---------- PREDICTION HISTORY ---------- -->
+        <section class="view-panel hidden" id="panel-history" data-title="Prediction History">
+          <div class="stat-tiles" id="histTiles">
+            <div class="stat-tile">
+              <span class="stat-tile__icon"><i data-lucide="list-checks"></i></span>
+              <div class="stat-tile__value" id="histTotal">0</div>
+              <div class="stat-tile__label">Total predictions</div>
+            </div>
+            <div class="stat-tile stat-tile--high">
+              <span class="stat-tile__icon"><i data-lucide="alert-triangle"></i></span>
+              <div class="stat-tile__value" id="histHigh">0</div>
+              <div class="stat-tile__label">High risk</div>
+            </div>
+            <div class="stat-tile stat-tile--med">
+              <span class="stat-tile__icon"><i data-lucide="activity"></i></span>
+              <div class="stat-tile__value" id="histMedium">0</div>
+              <div class="stat-tile__label">Medium risk</div>
+            </div>
+            <div class="stat-tile stat-tile--low">
+              <span class="stat-tile__icon"><i data-lucide="shield-check"></i></span>
+              <div class="stat-tile__value" id="histLow">0</div>
+              <div class="stat-tile__label">Low risk</div>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-tile__icon"><i data-lucide="percent"></i></span>
+              <div class="stat-tile__value" id="histAvg">0%</div>
+              <div class="stat-tile__label">Average probability</div>
+            </div>
+          </div>
+
+          <div class="table-toolbar">
+            <div class="table-toolbar__search">
+              <i data-lucide="search"></i>
+              <input type="search" id="histSearch" placeholder="Search by customer ID, risk or verdict" aria-label="Search predictions" />
+            </div>
+            <select id="histRisk" class="table-toolbar__select" aria-label="Filter by risk level">
+              <option value="all">All risk levels</option>
+              <option value="Low">Low</option>
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+            </select>
+            <button class="btn btn--ghost" type="button" id="histReset">
+              <i data-lucide="trash-2"></i> Reset history
+            </button>
+          </div>
+
+          <div class="table-card">
+            <div class="data-table-wrap" id="histTableWrap" hidden>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Customer ID</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Churn Probability</th>
+                    <th scope="col">Risk</th>
+                    <th scope="col">Prediction</th>
+                  </tr>
+                </thead>
+                <tbody id="histBody"></tbody>
+              </table>
+            </div>
+
+            <div class="empty-state" id="histEmpty" hidden>
+              <span class="empty-state__icon"><i data-lucide="inbox"></i></span>
+              <h3>No predictions yet</h3>
+              <p>Run a customer through the model and it will appear here.</p>
+              <a class="btn btn--primary" href="prediction.html"><i data-lucide="sparkles"></i> Run a prediction</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------- REPORTS ---------- -->
+        <section class="view-panel hidden" id="panel-reports" data-title="Reports">
+          <div class="reports-grid">
+            <article class="report-card card">
+              <span class="report-card__icon"><i data-lucide="file-text"></i></span>
+              <h3 class="report-card__title">Monthly Churn Report</h3>
+              <p class="report-card__desc">Full monthly breakdown of churn rate, retained revenue and cohort movement.</p>
+              <div class="report-card__meta">
+                <span class="chip"><i data-lucide="calendar"></i> Dec 2024</span>
+                <span class="chip">1.2 MB</span>
+              </div>
+              <button class="btn btn--outline btn--sm report-card__btn" type="button" data-report="Monthly Churn Report">
+                <i data-lucide="download"></i> Download
+              </button>
+            </article>
+
+            <article class="report-card card">
+              <span class="report-card__icon"><i data-lucide="users"></i></span>
+              <h3 class="report-card__title">Cohort Retention Analysis</h3>
+              <p class="report-card__desc">Retention curves by signup cohort with month-over-month survival rates.</p>
+              <div class="report-card__meta">
+                <span class="chip"><i data-lucide="calendar"></i> Dec 2024</span>
+                <span class="chip">2.4 MB</span>
+              </div>
+              <button class="btn btn--outline btn--sm report-card__btn" type="button" data-report="Cohort Retention Analysis">
+                <i data-lucide="download"></i> Download
+              </button>
+            </article>
+
+            <article class="report-card card">
+              <span class="report-card__icon"><i data-lucide="alert-triangle"></i></span>
+              <h3 class="report-card__title">High-Risk Account Export</h3>
+              <p class="report-card__desc">CSV export of every account flagged medium or high risk with contacts.</p>
+              <div class="report-card__meta">
+                <span class="chip"><i data-lucide="calendar"></i> Dec 2024</span>
+                <span class="chip">860 KB</span>
+              </div>
+              <button class="btn btn--outline btn--sm report-card__btn" type="button" data-report="High-Risk Account Export">
+                <i data-lucide="download"></i> Download
+              </button>
+            </article>
+
+            <article class="report-card card">
+              <span class="report-card__icon"><i data-lucide="trending-up"></i></span>
+              <h3 class="report-card__title">Revenue Impact Forecast</h3>
+              <p class="report-card__desc">Projected retained-revenue impact of the recommended retention plays.</p>
+              <div class="report-card__meta">
+                <span class="chip"><i data-lucide="calendar"></i> Nov 2024</span>
+                <span class="chip">1.7 MB</span>
+              </div>
+              <button class="btn btn--outline btn--sm report-card__btn" type="button" data-report="Revenue Impact Forecast">
+                <i data-lucide="download"></i> Download
+              </button>
+            </article>
+
+            <article class="report-card card">
+              <span class="report-card__icon"><i data-lucide="file-signature"></i></span>
+              <h3 class="report-card__title">Contract Optimisation Study</h3>
+              <p class="report-card__desc">Modelled effect of migrating customers onto annual and two-year plans.</p>
+              <div class="report-card__meta">
+                <span class="chip"><i data-lucide="calendar"></i> Nov 2024</span>
+                <span class="chip">3.1 MB</span>
+              </div>
+              <button class="btn btn--outline btn--sm report-card__btn" type="button" data-report="Contract Optimisation Study">
+                <i data-lucide="download"></i> Download
+              </button>
+            </article>
+
+            <article class="report-card card">
+              <span class="report-card__icon"><i data-lucide="presentation"></i></span>
+              <h3 class="report-card__title">Executive Summary</h3>
+              <p class="report-card__desc">One-page leadership summary with KPIs, risks and recommended actions.</p>
+              <div class="report-card__meta">
+                <span class="chip"><i data-lucide="calendar"></i> Dec 2024</span>
+                <span class="chip">640 KB</span>
+              </div>
+              <button class="btn btn--outline btn--sm report-card__btn" type="button" data-report="Executive Summary">
+                <i data-lucide="download"></i> Download
+              </button>
+            </article>
+          </div>
+
+          <div class="card builder">
+            <div class="builder__head">
+              <span class="builder__icon"><i data-lucide="sparkles"></i></span>
+              <div>
+                <h3 class="builder__title">AI Report Builder</h3>
+                <p class="builder__sub">Generate a tailored report from the current analytics.</p>
+              </div>
+            </div>
+            <div class="builder__row">
+              <div class="builder__field">
+                <label class="field-label" for="reportType">Report type</label>
+                <select id="reportType">
+                  <option value="churn">Churn Performance Summary</option>
+                  <option value="retention">Retention Deep Dive</option>
+                  <option value="segment">Segment Playbook</option>
+                  <option value="revenue">Revenue-at-Risk Forecast</option>
+                </select>
+              </div>
+              <button class="btn btn--primary" type="button" id="generateReport">
+                <i data-lucide="sparkles"></i> Generate report
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------- SETTINGS ---------- -->
+        <section class="view-panel hidden" id="panel-settings" data-title="Settings">
+          <div class="settings-grid">
+
+            <!-- Profile -->
+            <div class="settings-card card">
+              <div class="settings-card__head">
+                <span class="settings-card__icon"><i data-lucide="user-round"></i></span>
+                <h3>Profile</h3>
+              </div>
+              <div class="profile-block">
+                <span class="profile-block__avatar">AK</span>
+                <div class="profile-block__meta">
+                  <span class="profile-block__name">Aarav Kapoor</span>
+                  <span class="profile-block__role">Data Lead</span>
+                  <span class="profile-block__email">aarav.kapoor@churnai.io</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Model configuration -->
+            <div class="settings-card card">
+              <div class="settings-card__head">
+                <span class="settings-card__icon"><i data-lucide="sliders-horizontal"></i></span>
+                <h3>Model Configuration</h3>
+              </div>
+              <div class="range-field">
+                <div class="range-field__top">
+                  <label class="field-label" for="thresholdRange">Decision threshold</label>
+                  <span class="range-readout" id="thresholdReadout">0.50</span>
+                </div>
+                <input type="range" id="thresholdRange" min="0.30" max="0.60" step="0.01" value="0.50" aria-label="Decision threshold" />
+                <p class="range-field__hint">Probability above this value is classified as churn.</p>
+              </div>
+              <ul class="config-list">
+                <li class="config-item"><span>Model Version</span><strong>churn-rf-v2.4</strong></li>
+                <li class="config-item"><span>Features</span><strong>16</strong></li>
+                <li class="config-item"><span>Reported Accuracy</span><strong>87.4%</strong></li>
+              </ul>
+            </div>
+
+            <!-- Backend connection -->
+            <div class="settings-card card">
+              <div class="settings-card__head">
+                <span class="settings-card__icon"><i data-lucide="server"></i></span>
+                <h3>Backend Connection</h3>
+                <span class="badge badge--neutral settings-card__badge" id="apiModeBadge">Mode: demo</span>
+              </div>
+              <ul class="config-list">
+                <li class="config-item"><span>Current mode</span><strong id="apiMode">demo</strong></li>
+                <li class="config-item"><span>Base URL</span><strong id="apiBase">—</strong></li>
+                <li class="config-item"><span>Endpoint</span><strong id="apiEndpoint">—</strong></li>
+              </ul>
+              <p class="settings-note">
+                <i data-lucide="info"></i>
+                Set <code>CONFIG.mode = 'live'</code> inside <code>js/api.js</code> to connect the real FastAPI model. Until then results are clearly labelled DEMO.
+              </p>
+              <button class="btn btn--outline btn--sm" type="button" id="testConnection">
+                <i data-lucide="plug-zap"></i> Test connection
+              </button>
+            </div>
+
+            <!-- Appearance -->
+            <div class="settings-card card">
+              <div class="settings-card__head">
+                <span class="settings-card__icon"><i data-lucide="sun-moon"></i></span>
+                <h3>Appearance</h3>
+              </div>
+              <div class="settings-row">
+                <div class="settings-row__text">
+                  <span class="settings-row__name">Light theme</span>
+                  <span class="settings-row__desc">Switch between the dark and light interface.</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" class="switch__input" id="themeSwitch" />
+                  <span class="switch__track"><span class="switch__thumb"></span></span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Notifications -->
+            <div class="settings-card card">
+              <div class="settings-card__head">
+                <span class="settings-card__icon"><i data-lucide="bell"></i></span>
+                <h3>Notifications</h3>
+              </div>
+              <div class="settings-row">
+                <div class="settings-row__text">
+                  <span class="settings-row__name">Email alerts</span>
+                  <span class="settings-row__desc">Receive an email whenever a high-risk account is detected.</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" class="switch__input" id="notifyEmail" checked />
+                  <span class="switch__track"><span class="switch__thumb"></span></span>
+                </label>
+              </div>
+              <div class="settings-row">
+                <div class="settings-row__text">
+                  <span class="settings-row__name">Weekly digest</span>
+                  <span class="settings-row__desc">A weekly summary of churn movement and new predictions.</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" class="switch__input" id="notifyDigest" checked />
+                  <span class="switch__track"><span class="switch__thumb"></span></span>
+                </label>
+              </div>
+              <div class="settings-row">
+                <div class="settings-row__text">
+                  <span class="settings-row__name">High-risk alerts</span>
+                  <span class="settings-row__desc">Real-time push when churn probability exceeds the threshold.</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" class="switch__input" id="notifyHigh" />
+                  <span class="switch__track"><span class="switch__thumb"></span></span>
+                </label>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ================= Scripts ================= -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.456.0/dist/umd/lucide.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/history.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

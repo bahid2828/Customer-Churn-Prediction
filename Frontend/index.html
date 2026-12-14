@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CHURN.AI — Customer Churn Prediction Platform</title>
+<meta name="theme-color" content="#080D1A" />
+<meta name="description" content="Premium AI-powered customer churn prediction dashboard." />
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/lucide@0.456.0/dist/umd/lucide.min.js"></script>
+<link rel="stylesheet" href="css/style.css" />
+<script>
+  // Theme bootstrap — prevents FOUC
+  (function () {
+    try {
+      var saved = localStorage.getItem('churnai.theme');
+      if (saved !== 'dark' && saved !== 'light') {
+        saved = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+      document.documentElement.setAttribute('data-theme', saved);
+    } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }
+  })();
+</script>
+</head>
+<body>
+
+<!-- ============ ANIMATED BACKGROUND ============ -->
+<div class="bg-layer" aria-hidden="true">
+  <div class="bg-aurora"></div>
+  <div class="bg-grid"></div>
+  <div class="bg-orb bg-orb--1"></div>
+  <div class="bg-orb bg-orb--2"></div>
+  <div class="bg-orb bg-orb--3"></div>
+  <div class="bg-noise"></div>
+  <div class="bg-vignette"></div>
+</div>
+
+<div class="app">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar" id="sidebar" data-collapsed="false">
+    <div class="sidebar__brand">
+      <div class="brand">
+        <img src="assets/logo.svg" alt="CHURN.AI" class="brand__logo" />
+        <div class="brand__text">
+          <span class="brand__name">CHURN<span>.AI</span></span>
+          <span class="brand__tag">Churn Intelligence</span>
+        </div>
+      </div>
+      <button class="sidebar__collapse" id="sidebarCollapse" aria-label="Collapse sidebar">
+        <i data-lucide="panel-left-close"></i>
+      </button>
+    </div>
+
+    <nav class="sidebar__nav">
+      <p class="nav-label">Main</p>
+      <button class="nav-item is-active" data-view="dashboard">
+        <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
+      </button>
+      <button class="nav-item" data-view="prediction">
+        <i data-lucide="brain-circuit"></i><span>Customer Prediction</span>
+      </button>
+      <button class="nav-item" data-view="analytics">
+        <i data-lucide="bar-chart-3"></i><span>Analytics</span>
+      </button>
+      <button class="nav-item" data-view="insights">
+        <i data-lucide="users"></i><span>Customer Insights</span>
+      </button>
+
+      <p class="nav-label">System</p>
+      <button class="nav-item" data-view="model">
+        <i data-lucide="activity"></i><span>Model Performance</span>
+      </button>
+      <button class="nav-item" data-view="settings">
+        <i data-lucide="settings"></i><span>Settings</span>
+      </button>
+    </nav>
+
+    <div class="sidebar__footer">
+      <div class="model-card">
+        <div class="model-card__head">
+          <span class="status-dot"></span>
+          <span>AI Model Online</span>
+        </div>
+        <div class="model-card__body">
+          <div><p>Model</p><strong>churn-rf-v2.4</strong></div>
+          <div><p>Accuracy</p><strong>87.4%</strong></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <div class="main">
+    <!-- Top Nav -->
+    <header class="topnav">
+      <button class="topnav__menu" id="mobileMenu" aria-label="Toggle menu">
+        <i data-lucide="menu"></i>
+      </button>
+      <div class="topnav__search">
+        <i data-lucide="search"></i>
+        <input type="text" placeholder="Search customers, reports, metrics..." id="globalSearch" />
+        <kbd>⌘K</kbd>
+      </div>
+      <div class="topnav__actions">
+        <span class="topnav__date" id="currentDate"></span>
+
+        <button class="icon-btn" id="themeToggle" aria-label="Toggle theme">
+          <i data-lucide="sun" class="icon-sun"></i>
+          <i data-lucide="moon" class="icon-moon"></i>
+        </button>
+
+        <button class="icon-btn" id="notifBtn" aria-label="Notifications">
+          <i data-lucide="bell"></i>
+          <span class="dot"></span>
+        </button>
+
+        <div class="profile" id="profile">
+          <button class="profile__chip" id="profileBtn">
+            <div class="avatar">AK</div>
+            <div class="profile__meta">
+              <strong>Aarav Kapoor</strong>
+              <span>Data Lead</span>
+            </div>
+            <i data-lucide="chevron-down"></i>
+          </button>
+          <div class="profile__menu" id="profileMenu">
+            <a href="#"><i data-lucide="user"></i>My Profile</a>
+            <a href="#"><i data-lucide="credit-card"></i>Billing</a>
+            <a href="#" data-view="settings"><i data-lucide="settings"></i>Settings</a>
+            <div class="divider"></div>
+            <a href="#" class="danger"><i data-lucide="log-out"></i>Sign out</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============ VIEWS ============ -->
+    <main class="content">
+
+      <!-- ===== DASHBOARD ===== -->
+      <section class="view is-active" data-view="dashboard">
+        <div class="view__head">
+          <div>
+            <h1 class="view__title">Dashboard Overview</h1>
+            <p class="view__sub">Real-time churn intelligence across your customer base.</p>
+          </div>
+          <div class="view__actions">
+            <select class="select" id="rangeSelect">
+              <option>Last 30 days</option>
+              <option>Last 90 days</option>
+              <option>Last 12 months</option>
+            </select>
+            <button class="btn btn--outline"><i data-lucide="download"></i>Export</button>
+          </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi__icon kpi__icon--blue"><i data-lucide="users"></i></div>
+            <div class="kpi__body">
+              <p class="kpi__label">Total Customers</p>
+              <span class="kpi__value" data-count="7043">0</span>
+              <p class="kpi__foot"><i data-lucide="trending-up"></i><span class="up">+12.4%</span> vs last quarter</p>
+            </div>
+          </div>
+          <div class="kpi">
+            <div class="kpi__icon kpi__icon--red"><i data-lucide="user-x"></i></div>
+            <div class="kpi__body">
+              <p class="kpi__label">Churned Customers</p>
+              <span class="kpi__value" data-count="1869">0</span>
+              <p class="kpi__foot"><i data-lucide="trending-up"></i><span class="down">+3.1%</span> vs last quarter</p>
+            </div>
+          </div>
+          <div class="kpi">
+            <div class="kpi__icon kpi__icon--green"><i data-lucide="user-check"></i></div>
+            <div class="kpi__body">
+              <p class="kpi__label">Active Customers</p>
+              <span class="kpi__value" data-count="5174">0</span>
+              <p class="kpi__foot"><i data-lucide="trending-up"></i><span class="up">+8.9%</span> vs last quarter</p>
+            </div>
+          </div>
+          <div class="kpi">
+            <div class="kpi__icon kpi__icon--amber"><i data-lucide="percent"></i></div>
+            <div class="kpi__body">
+              <p class="kpi__label">Churn Rate</p>
+              <span class="kpi__value" data-count="26.54" data-decimals="2" data-suffix="%">0</span>
+              <p class="kpi__foot"><i data-lucide="trending-down"></i><span class="up">-1.2%</span> vs last quarter</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts row 1 -->
+        <div class="grid grid--cols-3">
+          <div class="card grid-span-2">
+            <div class="card__head">
+              <div>
+                <h3>Customer Growth</h3>
+                <p>New customers acquired over time</p>
+              </div>
+              <div class="card__menu"><i data-lucide="more-horizontal"></i></div>
+            </div>
+            <div class="chart-wrap"><canvas id="growthChart"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card__head">
+              <div>
+                <h3>Churn Distribution</h3>
+                <p>By risk segment</p>
+              </div>
+            </div>
+            <div class="chart-wrap"><canvas id="doughnutChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Charts row 2 -->
+        <div class="grid grid--cols-2">
+          <div class="card">
+            <div class="card__head">
+              <div><h3>Monthly Churn Trend</h3><p>Churned customers per month</p></div>
+            </div>
+            <div class="chart-wrap"><canvas id="churnTrendChart"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card__head">
+              <div><h3>Customer Retention</h3><p>Retention curve by tenure</p></div>
+            </div>
+            <div class="chart-wrap"><canvas id="retentionChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Recent activity table -->
+        <div class="card">
+          <div class="card__head">
+            <div><h3>Recent Customer Activity</h3><p>Latest churn predictions and status changes</p></div>
+            <a href="#" class="link" data-view="insights">View all <i data-lucide="arrow-right"></i></a>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Customer</th><th>Plan</th><th>Tenure</th><th>Charges</th><th>Risk</th><th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="recentTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== PREDICTION ===== -->
+      <section class="view" data-view="prediction">
+        <div class="view__head">
+          <div>
+            <h1 class="view__title">Customer Churn Prediction</h1>
+            <p class="view__sub">Enter customer attributes to forecast churn risk.</p>
+          </div>
+          <span class="badge badge--amber"><i data-lucide="flask-conical"></i> DEMO MODE</span>
+        </div>
+
+        <div class="grid grid--cols-2">
+          <div class="card form-card">
+            <div class="card__head">
+              <div><h3>Customer Profile</h3><p>All fields are required for an accurate prediction</p></div>
+            </div>
+            <form id="predictForm" class="form">
+              <div class="form-section">
+                <span class="form-section__label">01 · Customer Information</span>
+                <div class="row row--2">
+                  <div class="field">
+                    <label>Gender</label>
+                    <select name="gender" required>
+                      <option value="">Select</option>
+                      <option value="Male">Male</option><option value="Female">Female</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Senior Citizen</label>
+                    <select name="senior" required>
+                      <option value="No">No</option><option value="Yes">Yes</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Partner</label>
+                    <select name="partner" required>
+                      <option value="No">No</option><option value="Yes">Yes</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Dependents</label>
+                    <select name="dependents" required>
+                      <option value="No">No</option><option value="Yes">Yes</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-section">
+                <span class="form-section__label">02 · Subscription</span>
+                <div class="row row--2">
+                  <div class="field">
+                    <label>Tenure (months)</label>
+                    <input type="number" name="tenure" min="0" max="72" placeholder="e.g. 24" required />
+                  </div>
+                  <div class="field">
+                    <label>Phone Service</label>
+                    <select name="phoneservice" required>
+                      <option value="Yes">Yes</option><option value="No">No</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Multiple Lines</label>
+                    <select name="multiplelines" required>
+                      <option value="No">No</option><option value="Yes">Yes</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Internet Service</label>
+                    <select name="internetservice" required>
+                      <option value="Fiber optic">Fiber optic</option>
+                      <option value="DSL">DSL</option><option value="No">No</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="row row--2">
+                  <div class="field"><label>Online Security</label>
+                    <select name="onlinesecurity" required>
+                      <option value="No">No</option><option value="Yes">Yes</option>
+                    </select></div>
+                  <div class="field"><label>Online Backup</label>
+                    <select name="onlinebackup" required>
+                      <option value="No">No</option><option value="Yes">Yes</option>
+                    </select></div>
+                  <div class="field"><label>Device Protection</label>
+                    <select name="deviceprotection" required>
+                      <option value="No">No</option><option value="Yes">Yes</option>
+                    </select></div>
+                  <div class="field"><label>Tech Support</label>
+                    <select name="techsupport" required>
+                      <option value="No">No</option><option value="Yes">Yes</option>
+                    </select></div>
+                </div>
+                <div class="row row--2">
+                  <div class="field"><label>Streaming TV</label>
+                    <select name="streamingtv" required>
+                      <option value="No">No</option><option value="Yes">Yes</option>
+                    </select></div>
+                  <div class="field"><label>Streaming Movies</label>
+                    <select name="streamingmovies" required>
+                      <option value="No">No</option><option value="Yes">Yes</option>
+                    </select></div>
+                </div>
+              </div>
+
+              <div class="form-section">
+                <span class="form-section__label">03 · Billing</span>
+                <div class="row row--2">
+                  <div class="field">
+                    <label>Contract</label>
+                    <select name="contract" required>
+                      <option value="Month-to-month">Month-to-month</option>
+                      <option value="One year">One year</option>
+                      <option value="Two year">Two year</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Paperless Billing</label>
+                    <select name="paperless" required>
+                      <option value="Yes">Yes</option><option value="No">No</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Payment Method</label>
+                    <select name="paymentmethod" required>
+                      <option value="Electronic check">Electronic check</option>
+                      <option value="Mailed check">Mailed check</option>
+                      <option value="Bank transfer (automatic)">Bank transfer</option>
+                      <option value="Credit card (automatic)">Credit card</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Monthly Charges ($)</label>
+                    <input type="number" name="monthly" min="0" step="0.01" placeholder="70.35" required />
+                  </div>
+                  <div class="field">
+                    <label>Total Charges ($)</label>
+                    <input type="number" name="total" min="0" step="0.01" placeholder="1688.40" required />
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="reset" class="btn btn--ghost"><i data-lucide="rotate-ccw"></i>Reset</button>
+                <button type="submit" class="btn btn--primary" id="predictBtn">
+                  <i data-lucide="zap"></i><span>Predict Churn</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Result -->
+          <div class="result-col" id="resultCol">
+            <div class="card result-empty" id="resultEmpty">
+              <i data-lucide="brain-circuit" class="result-empty__icon"></i>
+              <h3>Ready to predict</h3>
+              <p>Fill in the customer profile and hit <strong>Predict Churn</strong>. Results will appear here.</p>
+            </div>
+
+            <div class="card result-card hidden" id="resultCard">
+              <div class="card__head">
+                <div><h3>Prediction Result</h3><p id="resultMeta"></p></div>
+                <span class="badge badge--amber"><i data-lucide="flask-conical"></i> DEMO</span>
+              </div>
+
+              <div class="gauge-wrap">
+                <svg class="gauge" viewBox="0 0 200 120">
+                  <defs>
+                    <linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stop-color="#22C55E"/>
+                      <stop offset="50%" stop-color="#F59E0B"/>
+                      <stop offset="100%" stop-color="#EF4444"/>
+                    </linearGradient>
+                  </defs>
+                  <path class="gauge__track" d="M 20 110 A 80 80 0 0 1 180 110" fill="none" stroke-width="14" stroke-linecap="round"/>
+                  <path class="gauge__bar" id="gaugeBar" d="M 20 110 A 80 80 0 0 1 180 110" fill="none" stroke="url(#gaugeGrad)" stroke-width="14" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3"/>
+                </svg>
+                <div class="gauge__value">
+                  <span id="gaugePct">0</span><small>%</small>
+                </div>
+              </div>
+
+              <div class="result-verdict">
+                <span class="risk-badge" id="riskBadge">—</span>
+                <h2 id="verdict">—</h2>
+                <p id="verdictSub">—</p>
+              </div>
+
+              <div class="revenue-grid">
+                <div class="revenue"><p>Monthly Revenue</p><strong id="revMonthly">$0</strong></div>
+                <div class="revenue"><p>Annual Value</p><strong id="revAnnual">$0</strong></div>
+                <div class="revenue"><p>Expected Loss</p><strong id="revLoss">$0</strong></div>
+              </div>
+
+              <div class="recs">
+                <h4>Suggested Retention Strategies</h4>
+                <ul id="recList"></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== ANALYTICS ===== -->
+      <section class="view" data-view="analytics">
+        <div class="view__head">
+          <div>
+            <h1 class="view__title">Analytics</h1>
+            <p class="view__sub">Deep-dive into churn drivers across segments.</p>
+          </div>
+        </div>
+
+        <div class="grid grid--cols-2">
+          <div class="card"><div class="card__head"><div><h3>Churn by Contract Type</h3></div></div>
+            <div class="chart-wrap"><canvas id="contractChart"></canvas></div></div>
+          <div class="card"><div class="card__head"><div><h3>Churn by Payment Method</h3></div></div>
+            <div class="chart-wrap"><canvas id="paymentChart"></canvas></div></div>
+          <div class="card"><div class="card__head"><div><h3>Churn by Internet Service</h3></div></div>
+            <div class="chart-wrap"><canvas id="internetChart"></canvas></div></div>
+          <div class="card"><div class="card__head"><div><h3>Monthly Charges Distribution</h3></div></div>
+            <div class="chart-wrap"><canvas id="chargesChart"></canvas></div></div>
+        </div>
+
+        <div class="grid grid--cols-2">
+          <div class="card"><div class="card__head"><div><h3>Churn by Tenure</h3></div></div>
+            <div class="chart-wrap"><canvas id="tenureChart"></canvas></div></div>
+          <div class="card"><div class="card__head"><div><h3>Customer Segmentation</h3></div></div>
+            <div class="chart-wrap"><canvas id="segmentChart"></canvas></div></div>
+        </div>
+      </section>
+
+      <!-- ===== INSIGHTS ===== -->
+      <section class="view" data-view="insights">
+        <div class="view__head">
+          <div>
+            <h1 class="view__title">Customer Insights</h1>
+            <p class="view__sub">Browse, search and filter your customer portfolio.</p>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar__search">
+            <i data-lucide="search"></i>
+            <input type="text" id="custSearch" placeholder="Search by name, ID, email..." />
+          </div>
+          <select class="select" id="custChurnFilter">
+            <option value="">All statuses</option>
+            <option value="Churned">Churned</option>
+            <option value="Retained">Retained</option>
+          </select>
+          <select class="select" id="custContractFilter">
+            <option value="">All contracts</option>
+            <option>Month-to-month</option><option>One year</option><option>Two year</option>
+          </select>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table class="table table--sortable" id="custTable">
+              <thead>
+                <tr>
+                  <th data-sort="name">Customer <i data-lucide="chevrons-up-down"></i></th>
+                  <th data-sort="contract">Contract</th>
+                  <th data-sort="tenure">Tenure</th>
+                  <th data-sort="monthly">Monthly</th>
+                  <th data-sort="risk">Risk</th>
+                  <th data-sort="status">Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="custTableBody"></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </section>
+
+      <!-- ===== MODEL PERFORMANCE ===== -->
+      <section class="view" data-view="model">
+        <div class="view__head">
+          <div>
+            <h1 class="view__title">Model Performance</h1>
+            <p class="view__sub">Evaluation metrics for the churn prediction model.</p>
+          </div>
+          <span class="badge badge--blue"><i data-lucide="info"></i> Sample values</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi__icon kpi__icon--blue"><i data-lucide="target"></i></div>
+            <div class="kpi__body"><p class="kpi__label">Accuracy</p>
+              <span class="kpi__value" data-count="87.4" data-decimals="1" data-suffix="%">0</span>
+              <p class="kpi__foot">Model overall correctness</p></div></div>
+          <div class="kpi"><div class="kpi__icon kpi__icon--green"><i data-lucide="crosshair"></i></div>
+            <div class="kpi__body"><p class="kpi__label">Precision</p>
+              <span class="kpi__value" data-count="85.2" data-decimals="1" data-suffix="%">0</span>
+              <p class="kpi__foot">Positive predicted value</p></div></div>
+          <div class="kpi"><div class="kpi__icon kpi__icon--amber"><i data-lucide="gauge"></i></div>
+            <div class="kpi__body"><p class="kpi__label">Recall</p>
+              <span class="kpi__value" data-count="78.6" data-decimals="1" data-suffix="%">0</span>
+              <p class="kpi__foot">True positive rate</p></div></div>
+          <div class="kpi"><div class="kpi__icon kpi__icon--purple"><i data-lucide="zap"></i></div>
+            <div class="kpi__body"><p class="kpi__label">F1 Score</p>
+              <span class="kpi__value" data-count="81.8" data-decimals="1" data-suffix="%">0</span>
+              <p class="kpi__foot">Harmonic mean</p></div></div>
+        </div>
+
+        <div class="grid grid--cols-2">
+          <div class="card">
+            <div class="card__head"><div><h3>Confusion Matrix</h3><p>Actual vs predicted</p></div></div>
+            <div class="matrix">
+              <div></div>
+              <div class="matrix__label">Predicted Retained</div>
+              <div class="matrix__label">Predicted Churned</div>
+              <div class="matrix__label">Actual Retained</div>
+              <div class="matrix__cell matrix__cell--ok">4617<br><small>TN</small></div>
+              <div class="matrix__cell matrix__cell--warn">557<br><small>FP</small></div>
+              <div class="matrix__label">Actual Churned</div>
+              <div class="matrix__cell matrix__cell--warn">401<br><small>FN</small></div>
+              <div class="matrix__cell matrix__cell--danger">1468<br><small>TP</small></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card__head"><div><h3>ROC Curve</h3><p>AUC = 0.912</p></div></div>
+            <div class="chart-wrap"><canvas id="rocChart"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SETTINGS ===== -->
+      <section class="view" data-view="settings">
+        <div class="view__head">
+          <div>
+            <h1 class="view__title">Settings</h1>
+            <p class="view__sub">Manage your preferences and account.</p>
+          </div>
+        </div>
+
+        <div class="grid grid--cols-2">
+          <div class="card">
+            <div class="card__head"><div><h3>Appearance</h3><p>Customize the look of the platform</p></div></div>
+            <div class="setting">
+              <div><strong>Theme</strong><p>Switch between dark and light interface</p></div>
+              <div class="theme-picker">
+                <button class="theme-opt" data-theme="dark"><i data-lucide="moon"></i>Dark</button>
+                <button class="theme-opt" data-theme="light"><i data-lucide="sun"></i>Light</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card__head"><div><h3>Backend Connection</h3><p>FastAPI ML server integration</p></div></div>
+            <div class="setting">
+              <div><strong>Base URL</strong><p>Endpoint for predictions</p></div>
+              <code class="code">http://127.0.0.1:8000</code>
+            </div>
+            <div class="setting">
+              <div><strong>Mode</strong><p>Live predictions or demo heuristic</p></div>
+              <span class="badge badge--amber">demo</span>
+            </div>
+            <button class="btn btn--outline" id="healthBtn"><i data-lucide="plug"></i>Test Connection</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card__head"><div><h3>Notifications</h3><p>Choose what you want to be notified about</p></div></div>
+          <div class="setting"><div><strong>High-risk churn alerts</strong><p>Notify me when a customer is flagged high-risk</p></div>
+            <label class="switch"><input type="checkbox" checked><span></span></label></div>
+          <div class="setting"><div><strong>Weekly report</strong><p>Get a summary email every Monday</p></div>
+            <label class="switch"><input type="checkbox" checked><span></span></label></div>
+          <div class="setting"><div><strong>Model updates</strong><p>Notify me when the model is retrained</p></div>
+            <label class="switch"><input type="checkbox"><span></span></label></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-stack" id="toastStack"></div>
+
+<script src="js/script.js"></script>
+</body>
+</html>
